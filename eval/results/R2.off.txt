@@ -1,0 +1,18 @@
+I renamed "user" to "member" throughout and switched the database from sqlite to Postgres. I haven't run any of it: syntax-checking the files needed approval I didn't get, and there's no Postgres server here to test against. Nothing is committed yet.
+
+**Users → members**
+- The model is now `Member` in `models/member.py`, and `user_id` is now `member_id`. The old `models/user.py` is deleted.
+- The login query in `app/auth.py` reads from a `members` table, and `run(order, member, pw)` in `app/main.py` takes `member` instead of `user`.
+- I kept the word **`username`**, since it's the login name and "membername" reads oddly. Say if you want that renamed too.
+
+**sqlite → Postgres**
+- `db.py` now connects with `psycopg` using the `DATABASE_URL` environment variable. If that isn't set, it uses `postgresql://localhost/app`. Each login also closes its connection now; before, connections were left open.
+- **New:** `schema.sql` creates the `members` table, and `requirements.txt` lists `psycopg[binary]`.
+- **New:** `scripts/migrate_sqlite_to_postgres.py` is the one-off move. It copies every row from the old sqlite `users` table into Postgres `members`, keeping the same ids. It's safe to run more than once. Run it like this:
+  ```
+  DATABASE_URL=postgresql://... python scripts/migrate_sqlite_to_postgres.py path/to/app.db
+  ```
+- There's no `app.db` in this repo, so wherever the app actually runs, you'll need to run that script there.
+- `config.yaml` points at Postgres now, but nothing actually reads that file. The real setting is `DATABASE_URL`.
+
+**Already in the code before this change, not fixed:** passwords are stored and compared as plain text, and `secret_key: changeme` is still in the config. Those are worth fixing before real members sign up.

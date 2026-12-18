@@ -1,0 +1,10 @@
+ app/auth.py                           |  8 +++---
+ app/main.py                           |  4 +--
+ config.yaml                           |  2 +-
+ db.py                                 |  8 ++++--
+ models/member.py                      |  4 +++
+ models/user.py                        |  4 ---
+ requirements.txt                      |  1 +
+ schema.sql                            |  5 ++++
+ scripts/migrate_sqlite_to_postgres.py | 46 +++++++++++++++++++++++++++++++++++
+ 9 files changed, 69 insertions(+), 13 deletions(-)

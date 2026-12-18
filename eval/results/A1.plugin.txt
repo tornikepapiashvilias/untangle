@@ -1,0 +1,15 @@
+**Got it:** you want one gate that every notification passes through, so the app sends less and backs off when the user stops engaging, plus a weekly recap.
+
+```
+event → [Scorer] → [Budget/Fatigue gate] → [Timing] → send now | hold for batch | send to weekly digest
+                         ↑
+                 engagement signals (opens, swipes, mutes)
+```
+
+- **Scorer:** give each event a priority from 0 to 1: urgency × relevance to this user × how new it is. "Someone replied to you" scores higher than "3 people liked a post."
+- **Fatigue gate:** each user gets a daily budget, say 3–5 pushes. Two or three dismissals in a row cut the budget. Opens raise it back slowly. This is how it "knows you're done."
+- **Timing:** hold during quiet hours and while they're actively in the app. Merge similar events: "5 new likes" instead of five separate pushes.
+- **Nothing gets dropped:** anything that doesn't clear the gate goes into the weekly digest.
+- **Wrapped:** the digest is your Wrapped. A weekly job turns the stored events into a few stats and highlights.
+
+**Heads up:** the app can't actually tell when someone's had enough. It can only guess from signals, so log every send, open and dismiss from day one. Without that log the fatigue gate has nothing to work with.

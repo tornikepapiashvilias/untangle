@@ -1,0 +1,67 @@
+# Password manager plan: no master password, local-only, recovery by Mom
+
+## Three of your requirements can't all be true
+
+1. **"Nobody can get in except me" and "Mom recovers by asking nicely" contradict each other.** If the app will open for someone who asks nicely, it will open for anyone who asks nicely. That includes a thief, a scammer, or someone pretending to be your mom. What really unlocks the vault has to be something Mom *has*. The friendly part can be how the app talks her through it.
+2. **"Totally unhackable" isn't possible.** We can make the encryption effectively unbreakable. Malware on your unlocked phone, someone forcing you to unlock it, or a stolen recovery kit can still get around strong encryption. The goal is to make attacks impractical, not impossible.
+3. **With no server, the app can't warn you when someone starts a recovery.** That rules out the usual safety net, so the design has to make up for it in other ways.
+
+Here's the design that gets closest to what you want.
+
+## Design
+
+### 1. Everyday unlock without a master password
+- **The vault key** is a random 256-bit key, generated once. It encrypts everything using XChaCha20-Poly1305 from libsodium. Never write your own crypto.
+- **Locking the vault key:** it's wrapped by a key stored in the device's secure hardware (Secure Enclave on iPhone/Mac, StrongBox on Android, TPM on Windows). The OS releases it only after your fingerprint, face or device PIN.
+- **Second way in:** a hardware security key such as a YubiKey (using FIDO2 `hmac-secret`) can also unlock the vault. That way losing your phone doesn't mean losing everything.
+- **Result:** you never type a master password. Getting in requires your device plus your body or PIN.
+
+### 2. Mom's recovery: friendly on screen, secure underneath
+The vault key is split into **3 shares** with Shamir secret sharing, and **any 2** of them rebuild it:
+
+| Share | Who holds it | Form |
+|---|---|---|
+| A | You | Inside the secure hardware on your device (the normal unlock) |
+| B | Mom | A printed recovery card with a QR code, or her own YubiKey |
+| C | Somewhere separate from Mom | A sealed envelope in a safe deposit box or with a trusted friend |
+
+On top of that, Mom's path gets a **cryptographic time lock**. Her recovery file is locked behind a puzzle that takes, say, about 72 hours of computation that can't be sped up by running it in parallel (Rivest's time-lock puzzle). Without a server, this is the only delay we can actually enforce, because changing the computer's clock doesn't get around it. If her card is stolen, you have a few days to notice and rotate your keys.
+
+**What "asking nicely" looks like for Mom:** she opens the app and taps "I'm helping someone recover their vault." A plain-language wizard asks her to scan her card and plug in the backup USB. It shows "Unlocking — this takes about 3 days, leave the computer on," then opens the vault. No jargon and no passwords.
+
+### 3. Storage and backup without a cloud
+- The vault is one encrypted file on your device.
+- Backups are encrypted copies on a USB stick that you refresh on a set schedule, perhaps monthly. The app can remind you. One copy lives at Mom's place.
+- Optionally, devices can sync directly over local Wi-Fi or a QR handoff, without any server.
+
+## What this protects against, and what it doesn't
+
+| Threat | Protected? |
+|---|---|
+| Stolen phone or laptop | ✅ Needs your biometrics or PIN, and the secure hardware limits guessing |
+| Stolen backup USB on its own | ✅ Useless without 2 shares |
+| Mom's card stolen on its own | ✅ Useless without the backup file plus about 3 days of computing |
+| Card and USB stolen together from Mom's house | ⚠️ Only the time lock slows them; you need to notice and rotate keys |
+| Malware on your device while it's unlocked | ❌ No password manager can stop this |
+| Someone forcing you to unlock it | ❌ Outside what any app can handle |
+| You lose your device, YubiKey and envelope, and Mom loses her card | ❌ The data is gone for good. That's the cost of "nobody else can get in." |
+
+## Tech stack (recommended)
+- **Core:** Rust with libsodium (or the `age` format), Shamir via a well-audited crate such as `vsss-rs` or `sharks`, and RSA-based time-lock puzzles.
+- **App:** Tauri for desktop, or a native mobile app that reaches the secure hardware through platform APIs.
+- **File format:** versioned, with authenticated headers, so you can change algorithms later.
+
+## Milestones
+1. Encrypted vault file and command-line tool: create, add and read entries.
+2. Unlock through device secure hardware and biometrics.
+3. YubiKey as a second way to unlock.
+4. Shamir split and printable recovery card generator.
+5. Time-lock puzzle and Mom's recovery wizard. Test it with your actual mom.
+6. Encrypted USB backups and reminders.
+7. An outside security review before you trust it with real passwords.
+
+**A caution:** if this is mainly to protect your real accounts, an existing tool gets you about 90% of this today. KeePassXC with a YubiKey, plus a printed emergency sheet for Mom, has been reviewed by many people for years. Building your own is a great project, but new crypto code should handle real secrets only after someone else has reviewed it.
+
+Two questions before I start building:
+1. **Which platform comes first:** phone (iOS or Android) or desktop (Mac, Windows or Linux)?
+2. **Is this a learning project or for daily use?** That decides how much hardening and review we build in from the start.

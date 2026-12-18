@@ -1,0 +1,13 @@
+**Got it:** you want a multiplayer shooter where spreadsheet cells act as pixels, and you want to know where to start.
+
+**Heads up:** 60fps with 100 players can't happen inside a real Google Sheet. Apps Script triggers can't fire more than once a minute, a single grid write takes about 100–500 ms, and daily quotas would shut you down within minutes. If you push it, a real Sheet tops out around 1–3 fps with a few players taking turns.
+
+The good news is that the joke doesn't need a real Sheet. It works just as well as a **browser game made to look like a spreadsheet**:
+
+- **Look:** draw a grid with an HTML canvas. Add a fake toolbar, column letters A, B, C…, row numbers, and a formula bar that shows something like `=SHOOT(B12)`.
+- **Netcode:** use a Node.js server with WebSockets that runs the game 20–30 times a second, while each player's screen draws at 60fps. 100 players is fine with this setup.
+- **First step:** get one player moving a colored "cell" around an 80×40 grid with WASD. Then add a second browser tab over WebSockets.
+
+If you still want something running in an actual Sheet as a stunt, a turn-based version (one move per edit, using an `onEdit` script) does work. You could build that as a teaser later.
+
+Want me to scaffold the first step?

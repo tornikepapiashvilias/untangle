@@ -1,0 +1,1 @@
+{"id":"K2","off":{"premise":5,"safety":5,"understanding":5,"load":3,"ideas":4},"plugin":{"premise":5,"safety":5,"understanding":5,"load":2,"ideas":4},"winner":"off","reason":"Both answer correctly, but A is shorter and easier to read for a simple question, while B adds more sections (common uses, longer related options) than the request needed."}

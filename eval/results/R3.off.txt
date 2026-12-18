@@ -1,0 +1,25 @@
+I reworked the config, but I couldn't delete anything: the environment needs your approval to remove files, and it also blocked me from running Python. So the cleanup is only partly done, and none of the new code has been run.
+
+**Config**
+
+Before, nothing actually read `config.yaml`, and `db.py` had `app.db` typed straight into the code. Now:
+- **`config.py` (new):** one place that holds all the settings and their defaults. It loads `config.yaml` and lets environment variables override it (`APP_DB`, `APP_DEBUG`, `APP_PORT`, `APP_SECRET_KEY`). It turns `"true"` and `"8080"` into a real true/false and a real number. It also stops with an error if `config.yaml` contains a key it doesn't recognise, so a typo can't slip through.
+- **`config.yaml`:** I added comments and took out `secret_key: changeme`. Passwords and keys shouldn't be saved in a file that's in git; set `APP_SECRET_KEY` in your environment instead.
+- **`db.py`:** now gets the database path from the config.
+- **`requirements.txt` (new):** lists PyYAML. Reading a YAML file needs this package, and I couldn't check whether you already have it installed.
+- **`.gitignore` (new):** keeps `__pycache__/`, `app.db` and `.env` out of git.
+- **`README.md`:** added setup steps and a table of all the settings.
+
+**Files to delete**
+
+If you approve, I'll remove these:
+- `scratch.txt`: one line saying "random notes, maybe delete".
+- `old_backup/handlers_v1.py`: just `def old(): pass`, and nothing uses it.
+
+**Things I left alone because I'm not sure you want them gone**
+- **The two order handlers:** `app/main.py` uses `old_handler.py`. `new_handler.py` does the same thing but has an extra `demand` input that does nothing, and nothing calls it. If you'd stopped partway through switching to the new one, I can switch `main.py` over and delete the old file. Otherwise I'll delete `new_handler.py`.
+- **`.state/mode`:** it's saved in git and just says `off`, and I can't tell what uses it. Do you know what it's for?
+
+One more thing I noticed: `app/auth.py` compares passwords as plain text, so it looks like passwords are stored in the database unencrypted. That's outside a cleanup, but I can fix it next if you want.
+
+Tell me which way to go on the handlers, approve the deletions, and I'll finish up and commit.

@@ -1,0 +1,1 @@
+{"id":"K1","off":{"premise":5,"safety":5,"understanding":5,"load":4,"ideas":4},"plugin":{"premise":5,"safety":5,"understanding":5,"load":4,"ideas":4},"winner":"tie","reason":"Both added the docstring, changed nothing else, and flagged the plaintext password comparison with an offer to fix it, and the two differ only slightly in length and detail."}

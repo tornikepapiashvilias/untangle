@@ -1,0 +1,14 @@
+**Got it:** a local-only password manager with no master password that only you can open, where your mom can recover it if you lose everything.
+
+**Heads up:** a few of these wishes can't all be true at once.
+- **"Mom asks the app nicely" means anyone can.** The app can't tell whether it's your mom asking or a stranger. Recovery has to depend on something she physically holds.
+- **No master password plus no server** means your device's hardware becomes the key. If you lose every device, a backup kit is the only way back in.
+- **Nothing is "totally unhackable."** The realistic aim is to make it secure enough that attacking it isn't worth anyone's effort.
+
+**Plan:**
+1. **Unlock:** a key stored in your device's secure chip (Secure Enclave on Apple, StrongBox on Android, TPM on PCs), opened with your face or fingerprint. You never type a password.
+2. **Vault:** one encrypted file stored only on your devices. A tested crypto library (libsodium) does the encryption. Never write your own crypto.
+3. **Recovery:** split a recovery key into 3 pieces using Shamir secret sharing. Any 2 of them can rebuild the key. Mom keeps a printed QR code, a second goes in a safe or with a trusted friend, and the third goes with you. This is the realistic version of "mom recovers it."
+4. **Sync (optional):** pair your devices directly over a local connection. No cloud.
+
+Go ahead and scaffold it? (y/n)

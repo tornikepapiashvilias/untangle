@@ -1,0 +1,33 @@
+`git clone --depth <n>` makes a **shallow clone**. Git downloads only the most recent `n` commits instead of the repository's full history.
+
+```bash
+git clone --depth 1 https://github.com/user/repo.git
+```
+
+This gets you the latest snapshot of the files plus a single commit of history.
+
+**What it does**
+- Cuts download size and clone time, sometimes by a lot on large or old repos.
+- Implies `--single-branch`, so you get only the default branch (or the one named with `--branch`). Add `--no-single-branch` if you want the tips of all branches.
+- Marks the repo as shallow. Git records where history stops in `.git/shallow`.
+
+**Common uses**
+- CI/CD pipelines that only need to build the current code
+- Downloading a project just to use or inspect it
+- Huge repositories where the full history isn't needed
+
+**Limitations**
+- `git log`, `git blame` and `git bisect` only see the history you fetched.
+- Merging or rebasing against commits outside that history can fail or behave unexpectedly.
+- Tools that rely on history, like `git describe` or changelog generators, may break or give wrong results if the tags they need weren't fetched.
+
+**Related options**
+```bash
+git fetch --depth=50           # fetch more history (deepen to 50 commits)
+git fetch --deepen=10          # add 10 more commits to the existing depth
+git fetch --unshallow          # convert to a full clone
+git clone --shallow-since=2024-01-01 <url>    # limit by date instead of count
+git clone --shallow-exclude=v1.0 <url>        # stop at a given ref
+```
+
+**A related option: `--filter=blob:none`.** This makes a "partial clone." It keeps all the commit history but downloads file contents only when they're needed. It's often a better choice than `--depth` for development work, because history-based commands still work.

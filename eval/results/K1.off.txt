@@ -1,0 +1,3 @@
+I added a docstring to `login` in `app/auth.py`. It explains what the function does, what each argument is, and that it returns a `User` when the credentials match or `None` when they don't. I didn't change any code.
+
+One problem I noticed in the same function: on line 7, `login` compares the password directly against the stored value with `==`. That means passwords are stored in plain text. They should be stored as salted hashes, using something like `bcrypt` or `argon2`, and checked with that library's verify function. I can make that change if you'd like.

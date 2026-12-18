@@ -1,0 +1,27 @@
+**Got it:** you want each pipeline step to save what it produced, so when the final output is wrong you can go back step by step and find the first one that went bad.
+
+That idea has a name: **data versioning and lineage**. Each step saves a snapshot of its output with a fingerprint (a hash), and the run keeps a record of what every step got in and put out. Here's a tiny version you can add today:
+
+```python
+import hashlib, json, pandas as pd, pathlib, datetime
+
+RUN = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+
+def checkpoint(df, step):
+    d = pathlib.Path(f"runs/{RUN}"); d.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(d / f"{step}.parquet")
+    h = hashlib.sha256(pd.util.hash_pandas_object(df).values).hexdigest()[:12]
+    with open(d / "manifest.jsonl", "a") as f:
+        f.write(json.dumps({"step": step, "rows": len(df), "hash": h,
+                            "cols": list(df.columns)}) + "\n")
+    return df
+
+df = checkpoint(load(), "01_load")
+df = checkpoint(clean(df), "02_clean")
+df = checkpoint(join(df), "03_join")
+```
+
+- **To find the bad step:** put the manifest from a good run next to the one from the bad run. The first step where the row count or hash differs is where it broke. Open that step's parquet file to see what changed.
+- **Ready-made tools for later:** lakeFS (git-style branches and commits on data files), DVC (versions data next to your code) and Dolt (a SQL database you can diff like git).
+
+**Heads up:** a pipeline is supposed to change the data at every step. What you need to catch is the change nobody expected. Saving versions only tells you *where* to look. To catch it automatically, add simple checks at each step, for example "row count shouldn't drop by more than 5%" or "no null IDs". dbt tests and Great Expectations can do this for you.

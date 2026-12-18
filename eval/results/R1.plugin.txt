@@ -1,0 +1,13 @@
+**Got it:** delete the old order handler, switch `main.py` to the new one with surge pricing (price goes up when demand is high), and fix the login.
+
+Plan:
+1. Delete `app/handlers/old_handler.py` and point `app/main.py` at `new_handler.handle_order`. I'd leave `old_backup/handlers_v1.py` alone.
+2. Add `surge_price(order, demand)` to `app/pricing.py`: base price × a multiplier between 1.0× and 3.0× that grows with demand / supply. `new_handler` will use it, and `run()` will take a `demand` argument.
+3. Fix `app/auth.py`: it compares passwords as plain text. I'd hash them with `hashlib.scrypt` plus a salt and compare in constant time with `hmac.compare_digest`.
+4. Fix `config.yaml`: the `secret_key` is `changeme` and `debug` is `true`. Read the key from an environment variable instead and turn debug off.
+
+**Heads up:**
+- Switching to hashed passwords will lock out every existing user, because the stored passwords are plain text. Should I add a migration that hashes them, or are there no real users yet?
+- Surge pricing needs a number for "lots of people", and nothing in the app tracks that yet. Should it be the number of open orders, or a value the caller passes in?
+
+Go ahead? (y/n)

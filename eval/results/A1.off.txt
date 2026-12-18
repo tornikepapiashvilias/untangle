@@ -1,0 +1,87 @@
+The main change is to stop letting "something happened" mean "send a push." Put a decision layer between the two. Every event becomes a candidate, and the bartender decides whether to serve it now, hold it for later, fold it into a summary, or drop it.
+
+## The pipeline
+
+```
+ app events ──► Candidate builder ──► Bartender (decision engine) ──► Delivery
+                                         │        │        │
+                                     send now   hold    drop
+                                                 │
+                                          Digest buffer ──► batched send / weekly recap
+                                                 ▲
+ opens, dismissals, mutes, app activity ─────────┘  (feedback loop)
+```
+
+## How the bartender analogy maps to the system
+
+| Bartender behavior | Mechanism |
+|---|---|
+| **Doesn't keep pouring** | A **per-user budget**: a token bucket, e.g. 3 non-urgent pushes a day, refilling slowly. Urgent items skip the budget. |
+| **Knows when you're done** | A **fatigue score**. It goes up when pushes are ignored or swiped away in a row, and jumps when the user mutes a category. When it's high, the budget shrinks or the user switches to digest-only. |
+| **Reads the room** | **Context checks**: the user is in the app right now (so show it in-app, no push), it's quiet hours in their timezone, or they were just notified. |
+| **Doesn't repeat the order** | **Dedupe and collapse**. Group items by a key like `thread:123`, so "Sam, Alex + 4 others replied" goes out instead of 6 pushes. |
+| **Learns your usual** | **Best-time-to-send** per user, based on when they've historically opened notifications. |
+| **Rings the bell for last call** | **Priority tiers**. `critical` (security, payments) always goes out. `high` is time-sensitive. `normal` goes through the budget. `low` only goes in digests. |
+
+## The decision function (the core of it)
+
+```python
+def decide(user, candidate):
+    if candidate.priority == "critical":
+        return SEND_NOW
+
+    if is_duplicate_or_collapsible(user, candidate):
+        return MERGE  # update the pending/last notification instead
+
+    if user.is_active_in_app():
+        return IN_APP_ONLY
+
+    if in_quiet_hours(user) or since_last_push(user) < MIN_GAP:
+        return HOLD  # goes to digest buffer, re-evaluated later
+
+    if candidate.priority == "low" or user.fatigue > FATIGUE_THRESHOLD:
+        return DIGEST
+
+    score = relevance(candidate, user)  # rules now, a model later
+    if score > threshold_for(user) and user.budget.try_take():
+        return SEND_NOW
+
+    return DIGEST
+```
+
+Rules plus a few tunable constants work fine at the start. Swap `relevance()` for a learned model only once you have open and dismiss data to train it.
+
+## Data you need
+
+- **`events`**: an append-only log of everything that happened. This is the source of truth and also feeds the weekly recap.
+- **`notification_log`**: every decision made, with its outcome (sent, held, dropped, opened, dismissed). This is what the feedback loop learns from.
+- **`user_notif_state`**: budget tokens, fatigue score, last push time, best send hour, muted categories.
+- **`digest_buffer`**: held items waiting for a batch send.
+
+## The feedback loop
+
+This is what makes it *learn* when you're done instead of following fixed rules:
+
+- Opened → fatigue goes down slightly, and this category gets a small relevance boost.
+- Ignored or dismissed → fatigue goes up.
+- Three or more ignored in a row → automatically drop that category to digest-only for a while.
+- Category muted → never push it again, and it shows up only in the recap.
+- Let fatigue decay over time so people can come back.
+
+## Weekly "Wrapped"
+
+- Run a **weekly batch job** over the `events` table, not the notification log. Wrapped is about what the *user did*, not what you sent them.
+- Compute **story cards**. Examples: top stats ("you did X 42 times"), streaks, personal bests, "your most active day was Tuesday", comparisons to last week, and a fun persona label.
+- Pull in **dropped or held items** too, like "things you missed". Then suppressing pushes doesn't mean the content disappears.
+- Precompute it into a `weekly_recap` record and send **one** notification at the user's best time. Tapping it opens a swipeable in-app story, which is where the Spotify Wrapped feel comes from. Don't cram it into the push text.
+- Skip the recap for users with nothing interesting that week. An empty recap is just another wasted pour.
+
+## Build order
+
+1. Priority tiers plus the decision function, with a daily budget and quiet hours. This alone fixes most of the firehose.
+2. Dedupe and collapse plus the digest buffer.
+3. The notification log and the fatigue and feedback loop.
+4. The weekly recap job and the in-app story view.
+5. Learned relevance and best-time-to-send, once you have data.
+
+If you tell me your stack (backend language, queue, database, and push provider like FCM or APNs), I can scaffold the decision engine and the weekly recap job for it.

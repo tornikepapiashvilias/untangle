@@ -1,0 +1,52 @@
+What you're describing has a name: **data versioning plus lineage**. Three ideas fix the telephone problem:
+
+1. **Snapshot every step.** Each stage writes its output to a new place that never gets overwritten. That gives you a "commit" for every step.
+2. **Record what made each snapshot.** Keep the input snapshot, the code version and the parameters. That's lineage: from any bad number you can walk back up the chain.
+3. **Diff and check between steps.** Compare row counts, nulls, sums and schema at each hop, the way `git diff` compares files. When something drifts, you see exactly which step did it.
+
+## Tools that already do this (pick by stack)
+
+| Your data lives in… | Use | What it gives you |
+|---|---|---|
+| Files (CSV/Parquet) + Python scripts | **DVC** | Git-like commits for data files, pipeline stages, `dvc diff` |
+| S3 / a data lake | **lakeFS** | Real branches/commits/diffs over object storage |
+| Spark / warehouse tables | **Delta Lake** or **Apache Iceberg** | "Time travel": query any table as of any past version |
+| SQL tables, want literal git | **Dolt** | A SQL database with `commit`, `diff`, `branch`, `merge` |
+| dbt | **dbt tests + snapshots** | Checks between models, history of changes |
+
+On top of any of these, add **checks between steps** with something like `pandera` or Great Expectations, so a step fails loudly instead of quietly passing bad data on.
+
+## The no-tool version (works today, ~20 lines)
+
+If you just want to find where it breaks, wrap each step like this:
+
+```python
+import hashlib, json, time, pandas as pd
+
+def checkpoint(df, step, run_id):
+    path = f"snapshots/{run_id}/{step}.parquet"
+    df.to_parquet(path)
+    stats = {
+        "step": step, "rows": len(df), "cols": list(df.columns),
+        "nulls": df.isna().sum().to_dict(),
+        "sums": df.select_dtypes("number").sum().round(4).to_dict(),
+        "hash": hashlib.sha256(pd.util.hash_pandas_object(df).values).hexdigest(),
+    }
+    with open(f"snapshots/{run_id}/manifest.jsonl", "a") as f:
+        f.write(json.dumps(stats, default=str) + "\n")
+    return df
+
+run_id = time.strftime("%Y%m%d-%H%M%S")
+df = checkpoint(load_raw(), "01_raw", run_id)
+df = checkpoint(clean(df), "02_clean", run_id)
+df = checkpoint(join_customers(df), "03_joined", run_id)
+...
+```
+
+Then read `manifest.jsonl` from top to bottom. The step where rows jump, nulls show up or a total changes is your culprit. You can also compare it with a known-good run's manifest. Joins that duplicate or drop rows are the usual suspect.
+
+## My recommendation
+
+Start with the DIY checkpoint today, because it will find your current bug. Then move to DVC (for files) or Delta/Iceberg (for tables) so this happens permanently.
+
+What's your pipeline built on: Python/pandas, Spark, SQL/dbt, Airflow? If you share the code, I can add the checkpoints to it directly.

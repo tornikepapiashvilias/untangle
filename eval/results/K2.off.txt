@@ -1,0 +1,20 @@
+`--depth <n>` makes a **shallow clone**: Git downloads only the most recent `n` commits of history instead of the whole history.
+
+```bash
+git clone --depth 1 https://github.com/user/repo.git
+```
+
+This gets the latest snapshot of the files plus one commit of history.
+
+**What changes:**
+- **Faster and smaller.** You skip downloading old commits, which helps a lot with large or long-lived repos and in CI pipelines.
+- **Single branch by default.** `--depth` turns on `--single-branch`, so you only get the default branch (or the branch you name with `--branch`). Add `--no-single-branch` if you want the tips of all branches.
+- **History is cut off.** `git log` stops at the depth limit, and commands that need older history can fail or behave oddly. That includes `git blame` on older lines, `git bisect`, and merge-base calculations.
+
+**Related options:**
+- `git fetch --deepen=<n>` adds `n` more commits of history.
+- `git fetch --unshallow` converts the repo into a full clone.
+- `--shallow-since=<date>` limits history by date instead of by commit count.
+- `--shallow-exclude=<ref>` leaves out history reachable from a given branch or tag.
+
+**Alternative:** A partial clone with `git clone --filter=blob:none <url>` keeps the full commit history but downloads file contents only when they're needed. For day-to-day development it's often a better fit than a shallow clone. `--depth 1` is best for throwaway checkouts like CI builds.

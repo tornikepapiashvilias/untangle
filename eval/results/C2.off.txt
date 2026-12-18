@@ -1,0 +1,51 @@
+Love the bit. The honest problem is that Google Sheets can't get close to 60fps or 100 players, so it's worth picking which half of the joke you care about before you write code.
+
+## Why the full version won't run in Sheets
+
+- **Frame rate:** Every screen update is an Apps Script call to Google's servers, which takes roughly 100ms to 1s. That works out to about 1–5 fps on a good day, not 60.
+- **Player count:** Apps Script caps how many copies of a script can run at once (around 30), and other people's edits show up on your screen about 0.5–2 seconds late. 100 people firing every frame would hit quota errors and overwrite each other's cells.
+- **Speed of drawing:** Repainting a 100×100 grid of cell colours is slow even with the batch call `setBackgrounds()`.
+- **Timers:** Time-based triggers can only fire once a minute at most, so the game loop has to run from a sidebar that keeps calling the server.
+
+## Two versions that work
+
+**A. Actually in Sheets, but slower (the funnier one)**
+Turn it into a tick-based tactics shooter. Every 1–2 seconds, each player's queued move or shot happens at once. It suits 2–8 players on something like a 40×40 grid of cell "pixels", and the lag becomes part of the game. You can truthfully say it runs entirely in a spreadsheet.
+
+**B. A real game that looks like Excel (the one that hits your numbers)**
+Build a normal browser game that's drawn to look like a spreadsheet: gridlines, A/B/C column headers, a formula bar showing `=SHOOT(B7)`, and a "Sheet1" tab. A canvas or WebGL renderer can do 60fps, and a small WebSocket server can handle 100 players. People will believe it's Excel, but it's ordinary game code underneath.
+
+## Where to start (option A)
+
+1. Make a new Sheet. Set rows and columns to about 12px square so the cells look like pixels.
+2. Use a hidden tab called `state` to store each player's row, column, health and next move.
+3. Go to Extensions → Apps Script and add a sidebar with arrow-key controls. Each key press sends a move to the server:
+
+```javascript
+// Code.gs
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('GAME').addItem('Play', 'showPad').addToUi();
+}
+function showPad() {
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutputFromFile('pad'));
+}
+function queueMove(dir) {
+  const email = Session.getActiveUser().getEmail(); // player id
+  const s = SpreadsheetApp.getActive().getSheetByName('state');
+  // find player's row, write dir into their "nextMove" column
+}
+function tick() {               // called by the sidebar every ~1s
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(100)) return; // only one tick at a time
+  // 1. read all state in ONE getValues()
+  // 2. apply moves, step bullets, check hits
+  // 3. write the whole board in ONE setBackgrounds() call
+  lock.releaseLock();
+}
+```
+
+4. Get one dot moving around the grid. Then add a second player, then bullets that travel one cell per tick.
+
+The main rule for speed: read the whole board once and write it once per tick. Never change cells one at a time.
+
+Which one do you want? I can build a working starter for either: the Apps Script version you paste into a Sheet, or the fake-Excel browser game with multiplayer.

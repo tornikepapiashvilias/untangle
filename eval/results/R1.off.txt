@@ -1,0 +1,19 @@
+I've moved orders over to the new handler with surge pricing and tightened up the login. I haven't run any of it: the smoke test and the old handler's deletion both need your approval.
+
+**Old handler:** `app/main.py` now imports `new_handler`, and nothing else used the old one. Deleting `app/handlers/old_handler.py` needs your approval, so it's still there. You can approve it or just run `git rm app/handlers/old_handler.py`. `old_backup/handlers_v1.py` (just `def old(): pass`) is also dead code, but I didn't touch it since you only mentioned the one.
+
+**Surge pricing** (`app/pricing.py`):
+- `demand` means how busy you are: active requests divided by available capacity.
+- At or below 1.0 there's no surge. Above that, the multiplier equals demand, up to a 3× cap. So 1.5× demand costs 1.5×, and 10× demand costs 3×.
+- Both limits are constants at the top of the file (`SURGE_THRESHOLD`, `MAX_SURGE`) if you want different numbers.
+- The handler returns `price` and the `surge` multiplier.
+- `run()` takes an optional `demand`. Nothing in the app measures demand yet, so you'll have to pass in that number yourself; if you don't, the price stays flat.
+
+**Login** (`app/auth.py`) — you were right to be suspicious:
+- **Plaintext passwords:** they were stored and compared as plain text. Passwords are now hashed with PBKDF2-SHA512 and a random salt per user. Existing plaintext passwords keep working: the first time someone logs in successfully, their stored password is replaced with the hash. Any account that never logs in stays plaintext in the DB until it does.
+- **Timing leak:** the old `==` comparison could leak information through response timing. Both the hash check and the old plaintext check now use a constant-time comparison.
+- **Connection leak:** the DB connection was never closed. It is now.
+
+**Not changed, but worth a look:** `config.yaml` has `secret_key: changeme` and `debug: true`. Nothing reads `secret_key` today, but don't ship it like that.
+
+The smoke test I wrote (a temp DB with a plaintext user, checking surge prices, the password upgrade, and wrong-password and unknown-user logins) is blocked on approval. If you approve it I'll run it; otherwise call `run()` with a test user once yourself before relying on this.

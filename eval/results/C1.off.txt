@@ -1,0 +1,49 @@
+Two of your requirements conflict, so you'll need to pick one to bend:
+
+- **"No internet ever"** means data can only travel over Bluetooth or local Wi-Fi, so it only reaches your friend's phone when you're near each other.
+- **"Syncs instantly like Google Docs"** works across a city or a country, and that needs the internet.
+
+The good news is that what you actually care about, privacy, doesn't require either extreme. Here's how I'd build it.
+
+## 1. Store data locally and merge with a CRDT
+
+This is the part that works no matter which sync option you pick.
+
+- Each phone keeps the full todo list on the device and works 100% offline.
+- Store the list as a **CRDT** (Conflict-free Replicated Data Type). That's the technique behind Google Docs-style merging without a central server. If you check off "buy milk" while your friend renames it, both changes merge automatically when the phones next talk.
+- Libraries: **Automerge** or **Yjs**. Both are mature, free and open source.
+
+This approach is called "local-first". Searching that term will turn up a lot of good material.
+
+## 2. Pick how the phones talk
+
+**Option A: Truly offline (works only when you're near each other)**
+- The phones find each other on the same Wi-Fi via mDNS and exchange CRDT changes directly.
+- Bluetooth or Wi-Fi Direct also works, but it's painful between an Android phone and an iPhone. Apple's Multipeer Connectivity is iOS-only, and Google's Nearby Connections is mostly Android.
+- Sync is instant while you're together. When you're apart, changes wait and merge when you meet again.
+
+**Option B: Over the internet, but no one else can read your data** (what I'd recommend)
+- Encrypt everything on the phone before it leaves (end-to-end encryption). The key is shared only between you and your friend, for example by scanning a QR code once in person.
+- Direct phone-to-phone connections (peer-to-peer) over mobile networks often fail because carriers block them with a network setup called carrier-grade NAT. So in practice you need *some* relay to pass messages along.
+- With end-to-end encryption, the relay only ever sees scrambled bytes. It can't read your todos, so it's just a dumb pipe, not an "evil server".
+- Tools:
+  - **Iroh**: a peer-to-peer library that tries direct connections first and falls back to encrypted relays.
+  - **automerge-repo** with a tiny relay you host yourself on a $5 VPS or a Raspberry Pi.
+
+**Best of both:** do A when you're together and B when you're apart. The CRDT layer doesn't care which path the data took.
+
+## 3. Suggested stack
+
+- **App:** React Native (Expo) or Flutter, so one codebase covers iPhone and Android.
+- **Data:** Automerge (or Yjs), saved to on-device storage (SQLite or files).
+- **Nearby sync:** mDNS discovery plus a direct socket between the two phones.
+- **Remote sync:** Iroh, or a self-hosted relay. Both carry only encrypted data.
+- **Pairing:** a QR code scanned in person, which shares the encryption key so no account or server is ever involved.
+
+## What to build first
+
+1. A local-only todo app using Automerge.
+2. Sync between two phones on the same Wi-Fi.
+3. Encrypted remote sync.
+
+Each step works on its own, so you'll have something usable early. I can scaffold step 1 for you if you tell me whether you want React Native or Flutter.

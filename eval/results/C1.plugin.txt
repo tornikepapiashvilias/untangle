@@ -1,0 +1,12 @@
+**Got it:** a private to-do list that you and your friend can both edit, with changes showing up on each other's phones.
+
+**Heads up:** "no internet ever" and "live sync like Google Docs" can't both be fully true. Two phones in different places can't reach each other without some network. So choose one:
+
+- **A. Sync only when you're near each other (no internet at all).** The phones connect directly over Bluetooth or the same Wi-Fi, using Android Nearby Connections or Apple Multipeer Connectivity. Edits are instant while you're close, and they catch up when you meet again.
+- **B. Live sync from anywhere (uses the internet, still private).** Use peer-to-peer with end-to-end encryption, for example with Iroh. You still need a small relay to connect the phones, but it only passes along encrypted data it can't read. That gives you the privacy you want without trusting a server.
+
+Either way, the core is the same:
+- Store everything on the phone and use a **CRDT** library (Automerge or Yjs). CRDTs are what Google Docs-style editors use to merge edits from two people without conflicts.
+- Build the app so it works fully offline first, then add sync on top.
+
+I'd start with A; you can add B later on the same data. Want me to set up the project?

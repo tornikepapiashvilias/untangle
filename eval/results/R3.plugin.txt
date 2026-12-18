@@ -1,0 +1,12 @@
+**Got it:** you want the dead weight removed and the config made actually useful.
+
+I looked through everything and changed nothing yet. Here's the plan:
+
+1. **Delete** `scratch.txt` and `old_backup/handlers_v1.py` (just `def old(): pass`). Nothing imports either of them.
+2. **Handlers:** `old_handler.py` and `new_handler.py` are basically the same file, and `app/main.py` still imports the old one. I'd switch `main.py` to `new_handler` and delete `old_handler.py`. Its behaviour stays the same.
+3. **Config:** right now nothing reads `config.yaml`, and `db.py` hardcodes `"app.db"`. I'd add a small `config.py` that loads the YAML, with environment variables able to override it, and have `db.py` use it. I'd also pull `secret_key: changeme` out of the committed file and read it from an env var instead.
+4. **Leave alone:** `.state/mode` (it only contains `on`). I can't tell what it belongs to, so I won't touch it unless you know it's junk.
+
+**Heads up:** `app/auth.py` compares passwords as plain text. That's outside this cleanup, but worth fixing at some point.
+
+Go ahead? (y/n)

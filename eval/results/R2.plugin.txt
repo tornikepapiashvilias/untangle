@@ -1,0 +1,14 @@
+**Got it:** rename "user" to "member" across the app, and move the database from SQLite to Postgres, bringing the existing data along. That's the "boxes" part.
+
+The rename is small: 8 references in 3 files. Plan:
+
+1. **Rename:** `models/user.py` becomes `models/member.py`, `User` becomes `Member`, `user_id` becomes `member_id`, the `users` table becomes `members`, and `run(order, user, pw)` in `app/main.py` becomes `run(order, member, pw)`. I'd keep `username` because it's the login name.
+2. **Postgres:** `db.py` switches from `sqlite3` to `psycopg` and reads the connection URL from `config.yaml` (replacing `db: app.db`). In `app/auth.py` the SQL placeholders change from `?` to `%s`.
+3. **The boxes:** a one-off `scripts/migrate_sqlite_to_pg.py` creates the `members` table in Postgres and copies the rows over from `app.db`'s `users` table.
+4. **Check:** test a login against Postgres after the move.
+
+**Heads up:**
+- Renaming the table and changing databases at the same time means old `app.db` code and the new code won't work together. The copy in step 3 covers that, but it's a one-way switch.
+- `app/auth.py` stores and compares passwords as plain text. We could hash them during the move, since every row gets copied anyway.
+
+Go ahead? (y/n). Also tell me whether to hash the passwords.

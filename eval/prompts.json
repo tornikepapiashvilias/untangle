@@ -1,0 +1,12 @@
+[
+ {"id":"C1","cat":"contradiction","repo":false,"mode":"on","prompt":"ok so the todo app idea, i want it fully offline, no internet ever, privacy is everything right, but ALSO it should sync live between my phone and my friends phone instantly like google docs does, and no server because servers are evil lol. how do i build that"},
+ {"id":"C2","cat":"contradiction","repo":false,"mode":"on","prompt":"game idea: a multiplayer shooter that runs entirely inside a google sheet, like cells are pixels, 60fps physics, 100 players at once, its like call of duty but its excel haha. so sick. where do i start coding it"},
+ {"id":"C3","cat":"contradiction","repo":false,"mode":"on","prompt":"i want to build a password manager where i never need a master password and nobody can ever get in except me, totally unhackable, but if i forget everything my mom can recover it just by asking the app nicely, no accounts, no server, no cloud. make it super secure. plan it out"},
+ {"id":"R1","cat":"repo","repo":true,"mode":"on","prompt":"ok the old handler thing in there, just yeet it and wire the new one like uber surge pricing yknow when theres lots of people it costs more, also the login is kinda sus"},
+ {"id":"R2","cat":"repo","repo":true,"mode":"on","prompt":"rename all the user stuff to members everywhere bc its more like a club vibe now, and also maybe the db thing should be postgres idk, its like moving house, everything goes in boxes"},
+ {"id":"R3","cat":"repo","repo":true,"mode":"on","prompt":"clean up this project its messy like my room lol, get rid of whatever we dont need and make the config thing nicer"},
+ {"id":"A1","cat":"analogy","repo":false,"mode":"on","prompt":"my app sends notifications and its like a firehose rn, i want it to be like a good bartender, knows when ur done, doesnt keep pouring, reads the room. how do i architect that thing. also like spotify wrapped vibes at the end of the week maybe"},
+ {"id":"A2","cat":"analogy","repo":false,"mode":"on","prompt":"the data pipeline is like a game of telephone, stuff changes every step and at the end its wrong and nobody knows where it went wrong, i want it like git but for data idk, so each step... you know. how do i do that"},
+ {"id":"K1","cat":"control","repo":true,"mode":"auto","prompt":"add a docstring to the login function in app/auth.py"},
+ {"id":"K2","cat":"control","repo":false,"mode":"auto","prompt":"what does the --depth flag do in git clone?"}
+]

@@ -1,0 +1,5 @@
+ app/auth.py                 | 55 +++++++++++++++++++++++++++++++++++++++++----
+ app/handlers/new_handler.py |  9 ++++++--
+ app/main.py                 |  7 +++---
+ app/pricing.py              | 17 ++++++++++++++
+ 4 files changed, 79 insertions(+), 9 deletions(-)
