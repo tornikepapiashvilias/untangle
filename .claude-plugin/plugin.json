@@ -1,0 +1,11 @@
+{
+  "name": "untangle",
+  "displayName": "Untangle",
+  "version": "0.2.1",
+  "description": "Helps Claude understand scattered, associative brain-dump prompts (when you're high, tired or thinking out loud), keeps your side ideas, and answers short. Toggle with /untangle:on and /untangle:off.",
+  "author": { "name": "tornikepapiashvilias", "url": "https://github.com/tornikepapiashvilias" },
+  "homepage": "https://github.com/tornikepapiashvilias/untangle",
+  "repository": "https://github.com/tornikepapiashvilias/untangle",
+  "license": "MIT",
+  "keywords": ["prompting", "creativity", "brain-dump", "adhd", "cannabis", "accessibility"]
+}
